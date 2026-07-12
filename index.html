@@ -132,11 +132,12 @@
         let isLoginMode = true;
         let currentUsername = "";
 
-        // Captcha Check: Case-insensitive, works in both Cyrillic and Latin
-        async function checkCaptcha() {
+        // Captcha Check: Case-insensitive, space-insensitive, works in both Cyrillic and Latin
+        function checkCaptcha() {
             const input = document.getElementById('captcha-input').value.trim().toLowerCase();
             const errorDiv = document.getElementById('captcha-error');
             
+            // Works for: сирене, СИРЕНЕ, Сирене, sirene, SIRENE, Sirene
             if (input === 'сирене' || input === 'sirene') {
                 document.getElementById('captcha-screen').classList.add('hidden');
                 document.getElementById('auth-screen').classList.remove('hidden');
