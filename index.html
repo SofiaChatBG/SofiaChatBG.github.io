@@ -1,122 +1,194 @@
-<!DOCTYPE html>
-<html lang="bg">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SofiaChatBG</title>
-    <style>
-        :root {
-            --bg-color: #121212;
-            --card-color: #1e1e1e;
-            --text-color: #ffffff;
-            --accent-color: #00cc66; /* Bulgarian flag green */
-            --danger-color: #ff3333; /* Bulgarian flag red */
-        }
+<script>
+        // 1. Core Project Configuration
+        // Note: Extracted directly from your dashboard project reference
+        const SUPABASE_URL = "https://vfccueecsfyqqfahmums.supabase.co"; 
+        const SUPABASE_ANON_KEY = "sb_publishable_zw6oFezDMi9vWZbQMWeOnA_qbpM2iMA";
 
-        body {
-            margin: 0;
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-        }
+        // Initialize Supabase Client
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        .container {
-            width: 90%;
-            max-width: 400px;
-            background: var(--card-color);
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-            text-align: center;
-            border-bottom: 5px solid var(--danger-color);
-            border-top: 5px solid var(--accent-color);
-        }
+        let isLoginMode = true;
+        let currentUsername = "";
 
-        h1 { margin-top: 0; font-size: 24px; color: #ffffff; }
-        p { color: #aaaaaa; font-size: 14px; line-height: 1.5; }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            margin: 15px 0;
-            border: 1px solid #333;
-            background: #2a2a2a;
-            color: white;
-            border-radius: 6px;
-            box-sizing: border-box;
-            font-size: 16px;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: var(--accent-color);
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background: var(--accent-color);
-            color: black;
-            border: none;
-            border-radius: 6px;
-            font-weight: bold;
-            font-size: 16px;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        button:hover { background: #00aa55; }
-        .hidden { display: none !important; }
-        .error { color: var(--danger-color); margin-top: 10px; font-size: 14px; }
-    </style>
-</head>
-<body>
-
-    <!-- SCREEN 1: THE BULGARIAN CAPTCHA -->
-    <div id="captcha-screen" class="container">
-        <h1>София Чат БГ</h1>
-        <p>За да влезете, докажете че сте българин. Роботи и чужденци не се допускат.</p>
-        <hr style="border-color: #333; margin: 20px 0;">
-        
-        <p><strong>Въпрос:</strong> Какъв е традиционният пълнеж на класическата българска баница?</p>
-        
-        <input type="text" id="captcha-input" placeholder="Напишете отговора на кирилица..." autocomplete="off">
-        <button onclick="checkCaptcha()">Потвърди</button>
-        <div id="captcha-error" class="error hidden">Грешен отговор! Опитайте пак.</div>
-    </div>
-
-    <!-- SCREEN 2: CHAT HUB (Hidden by default) -->
-    <div id="chat-screen" class="container hidden">
-        <h1>Добре дошли в SofiaChatBG!</h1>
-        <p>Успешно преминахте проверката. Предстои свързване с базата данни...</p>
-    </div>
-
-    <script>
-        async function sha256(message) {
-            const msgBuffer = new TextEncoder().encode(message);                    
-            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        }
-
+        // Captcha Check: Case-insensitive, works in both Cyrillic and Latin
         async function checkCaptcha() {
             const input = document.getElementById('captcha-input').value.trim().toLowerCase();
             const errorDiv = document.getElementById('captcha-error');
-            const correctHash = "bf605557e4e16d48b7839dfcb092a95c47ff168ed6f7fb7425edfa769f16d7d5"; // "сирене"
             
-            const inputHash = await sha256(input);
-
-            if (inputHash === correctHash) {
+            if (input === 'сирене' || input === 'sirene') {
                 document.getElementById('captcha-screen').classList.add('hidden');
-                document.getElementById('chat-screen').classList.remove('hidden');
+                document.getElementById('auth-screen').classList.remove('hidden');
             } else {
                 errorDiv.classList.remove('hidden');
             }
         }
+
+        // Toggle between Login and Registration UI layouts
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            const title = document.getElementById('auth-title');
+            const desc = document.getElementById('auth-desc');
+            const mainBtn = document.getElementById('auth-main-btn');
+            const toggleBtn = document.getElementById('toggle-auth-btn');
+            document.getElementById('auth-error').classList.add('hidden');
+
+            if (isLoginMode) {
+                title.innerText = "Вход в SofiaChatBG";
+                desc.innerText = "Въведете потребителско име и парола.";
+                mainBtn.innerText = "Влез";
+                toggleBtn.innerText = "Нямате акаунт? Регистрирайте се тук";
+            } else {
+                title.innerText = "Регистрация";
+                desc.innerText = "Създайте бърз профил. Не използвайте важни пароли!";
+                mainBtn.innerText = "Създай Акаунт";
+                toggleBtn.innerText = "Вече имате акаунт? Влезте тук";
+            }
+        }
+
+        // Handle the Account Login or Creation process via Supabase
+        async function handleAuth() {
+            const username = document.getElementById('auth-username').value.trim().toLowerCase();
+            const password = document.getElementById('auth-password').value;
+            const errorDiv = document.getElementById('auth-error');
+            errorDiv.classList.add('hidden');
+
+            if (!username || !password) {
+                errorDiv.innerText = "Моля попълнете всички полета.";
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            // Using a synthetic email shortcut so users can use plain usernames
+            const syntheticEmail = `${username}@sofiachat.bg`;
+
+            if (isLoginMode) {
+                const { data, error } = await supabase.auth.signInWithPassword({
+                    email: syntheticEmail,
+                    password: password
+                });
+
+                if (error) {
+                    errorDiv.innerText = "Грешка при вход: " + error.message;
+                    errorDiv.classList.remove('hidden');
+                } else {
+                    goToChat(username);
+                }
+            } else {
+                const { data, error } = await supabase.auth.signUp({
+                    email: syntheticEmail,
+                    password: password
+                });
+
+                if (error) {
+                    errorDiv.innerText = "Грешка при регистрация: " + error.message;
+                    errorDiv.classList.remove('hidden');
+                } else {
+                    alert("Акаунтът е създаден успешно! Вече можете да влезете.");
+                    toggleAuthMode();
+                }
+            }
+        }
+
+        // Transition to Chat View and initialize data streams
+        function goToChat(username) {
+            currentUsername = username;
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('chat-screen').classList.remove('hidden');
+            document.getElementById('display-user').innerText = username;
+            
+            // Listen for Enter key presses in the chat message field
+            document.getElementById('message-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') sendMessage();
+            });
+
+            // 1. Fetch historical messages
+            loadMessages();
+            
+            // 2. Open up live streaming web socket channels for real-time updates
+            listenForNewMessages();
+        }
+
+        // Pull historical messages from the database
+        async function loadMessages() {
+            const { data, error } = await supabase
+                .from('messages')
+                .select('*')
+                .order('created_at', { ascending: true })
+                .limit(50); // Get last 50 messages to prevent heavy initial loads
+
+            if (error) {
+                console.error("Error loading chat history:", error);
+                return;
+            }
+
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = ''; // Clear loading placeholder text
+            
+            data.forEach(msg => appendMessageHtml(msg.username, msg.content));
+            scrollToBottom();
+        }
+
+        // Push a text message into the database
+        async function sendMessage() {
+            const inputElement = document.getElementById('message-input');
+            const text = inputElement.value.trim();
+            if (!text) return;
+
+            inputElement.value = ''; // Instantly clear input for snappy UX
+
+            const { error } = await supabase
+                .from('messages')
+                .insert([{ username: currentUsername, content: text }]);
+
+            if (error) {
+                console.error("Failed to send message:", error);
+                alert("Грешка при изпращане.");
+            }
+        }
+
+        // Establish the Realtime connection listener
+        function listenForNewMessages() {
+            supabase
+                .channel('public:messages')
+                .on('postgres_changes', { event: 'INSERT', scheme: 'public', table: 'messages' }, payload => {
+                    const newMsg = payload.new;
+                    appendMessageHtml(newMsg.username, newMsg.content);
+                    scrollToBottom();
+                })
+                .subscribe();
+        }
+
+        // Append UI elements into the DOM chat frame cleanly
+        function appendMessageHtml(user, text) {
+            const chatBox = document.getElementById('chat-box');
+            const messageElement = document.createElement('div');
+            messageElement.style.padding = '6px 0';
+            messageElement.style.fontSize = '14px';
+            messageElement.style.borderBottom = '1px dashed #222';
+            
+            // Highlight the user's own messages visually
+            if (user === currentUsername) {
+                messageElement.innerHTML = `<strong style="color: #00cc66;">Вие:</strong> ${escapeHtml(text)}`;
+            } else {
+                messageElement.innerHTML = `<strong style="color: #aaaaaa;">${escapeHtml(user)}:</strong> ${escapeHtml(text)}`;
+            }
+            
+            chatBox.appendChild(messageElement);
+        }
+
+        // Auto-scroll mechanics to follow conversation pacing
+        function scrollToBottom() {
+            const chatBox = document.getElementById('chat-box');
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // XSS defense mitigation for user-generated output content strings
+        function escapeHtml(unsafe) {
+            return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;")
+                 .replace(/"/g, "&quot;")
+                 .replace(/'/g, "&#039;");
+        }
     </script>
-</body>
-</html>
