@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SofiaChatBG</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-color: #1e1e1e;
+            --text-color: #ffffff;
+            --accent-color: #00cc66; /* Bulgarian flag green */
+            --danger-color: #ff3333; /* Bulgarian flag red */
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 400px;
+            background: var(--card-color);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+            border-bottom: 5px solid var(--danger-color);
+            border-top: 5px solid var(--accent-color);
+        }
+
+        h1 { margin-top: 0; font-size: 24px; color: #ffffff; }
+        p { color: #aaaaaa; font-size: 14px; line-height: 1.5; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            border: 1px solid #333;
+            background: #2a2a2a;
+            color: white;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent-color);
+            color: black;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover { background: #00aa55; }
+        .hidden { display: none !important; }
+        .error { color: var(--danger-color); margin-top: 10px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: THE BULGARIAN CAPTCHA -->
+    <div id="captcha-screen" class="container">
+        <h1>София Чат БГ</h1>
+        <p>За да влезете, докажете че сте българин. Роботи и чужденци не се допускат.</p>
+        <hr style="border-color: #333; margin: 20px 0;">
+        
+        <p><strong>Въпрос:</strong> Какъв е традиционният пълнеж на класическата българска баница?</p>
+        
+        <input type="text" id="captcha-input" placeholder="Напишете отговора на кирилица..." autocomplete="off">
+        <button onclick="checkCaptcha()">Потвърди</button>
+        <div id="captcha-error" class="error hidden">Грешен отговор! Опитайте пак.</div>
+    </div>
+
+    <!-- SCREEN 2: CHAT HUB (Hidden by default) -->
+    <div id="chat-screen" class="container hidden">
+        <h1>Добре дошли в SofiaChatBG!</h1>
+        <p>Успешно преминахте проверката. Предстои свързване с базата данни...</p>
+    </div>
+
+    <script>
+        async function sha256(message) {
+            const msgBuffer = new TextEncoder().encode(message);                    
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function checkCaptcha() {
+            const input = document.getElementById('captcha-input').value.trim().toLowerCase();
+            const errorDiv = document.getElementById('captcha-error');
+            const correctHash = "bf605557e4e16d48b7839dfcb092a95c47ff168ed6f7fb7425edfa769f16d7d5"; // "сирене"
+            
+            const inputHash = await sha256(input);
+
+            if (inputHash === correctHash) {
+                document.getElementById('captcha-screen').classList.add('hidden');
+                document.getElementById('chat-screen').classList.remove('hidden');
+            } else {
+                errorDiv.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
