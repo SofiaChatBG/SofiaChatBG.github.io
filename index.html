@@ -1,6 +1,128 @@
-<script>
-        // 1. Core Project Configuration
-        // Note: Extracted directly from your dashboard project reference
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SofiaChatBG</title>
+    <!-- Include the Supabase JS Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-color: #1e1e1e;
+            --text-color: #ffffff;
+            --accent-color: #00cc66; /* Bulgarian flag green */
+            --danger-color: #ff3333; /* Bulgarian flag red */
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 400px;
+            background: var(--card-color);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+            border-bottom: 5px solid var(--danger-color);
+            border-top: 5px solid var(--accent-color);
+        }
+
+        h1 { margin-top: 0; font-size: 24px; color: #ffffff; }
+        p { color: #aaaaaa; font-size: 14px; line-height: 1.5; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #333;
+            background: #2a2a2a;
+            color: white;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent-color);
+            color: black;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover { background: #00aa55; }
+        .hidden { display: none !important; }
+        .error { color: var(--danger-color); margin-top: 10px; font-size: 14px; }
+        .link-btn { background: none; color: var(--accent-color); font-weight: normal; font-size: 14px; text-decoration: underline; margin-top: 15px; cursor: pointer; border: none; }
+        .link-btn:hover { color: #ffffff; }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: THE BULGARIAN CAPTCHA -->
+    <div id="captcha-screen" class="container">
+        <h1>София Чат БГ</h1>
+        <p>За да влезете, докажете че сте българин. Роботи и чужденци не се допускат.</p>
+        <hr style="border-color: #333; margin: 20px 0;">
+        
+        <p><strong>Въпрос:</strong> Какъв е традиционният пълнеж на класическата българска баница?</p>
+        
+        <input type="text" id="captcha-input" placeholder="Напишете отговора на кирилица..." autocomplete="off">
+        <button onclick="checkCaptcha()">Потвърди</button>
+        <div id="captcha-error" class="error hidden">Грешен отговор! Опитайте пак.</div>
+    </div>
+
+    <!-- SCREEN 2: WEAK SECURITY AUTH (Login / Register) -->
+    <div id="auth-screen" class="container hidden">
+        <h1 id="auth-title">Вход в SofiaChatBG</h1>
+        <p id="auth-desc">Въведете потребителско име и парола.</p>
+        
+        <input type="text" id="auth-username" placeholder="Потребителско име (на латиница)" autocomplete="off">
+        <input type="password" id="auth-password" placeholder="Парола">
+        
+        <button id="auth-main-btn" onclick="handleAuth()">Влез</button>
+        <button id="toggle-auth-btn" class="link-btn" onclick="toggleAuthMode()">Нямате акаунт? Регистрирайте се тук</button>
+        <div id="auth-error" class="error hidden"></div>
+    </div>
+
+    <!-- SCREEN 3: ACTUAL CHAT WINDOW -->
+    <div id="chat-screen" class="container hidden" style="max-width: 500px;">
+        <h1>София Чат Стая</h1>
+        <p>Успешно влязохте като: <strong id="display-user"></strong></p>
+        <hr style="border-color: #333;">
+        <div id="chat-box" style="height: 300px; background: #121212; border-radius: 6px; margin: 15px 0; overflow-y: auto; text-align: left; padding: 10px; box-sizing: border-box;">
+            Зареждане на съобщения...
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="message-input" placeholder="Напишете съобщение..." style="margin: 0;">
+            <button style="width: auto; margin: 0; padding: 0 20px;" onclick="sendMessage()">Прати</button>
+        </div>
+    </div>
+
+    <script>
+        // Core Project Configuration
         const SUPABASE_URL = "https://vfccueecsfyqqfahmums.supabase.co"; 
         const SUPABASE_ANON_KEY = "sb_publishable_zw6oFezDMi9vWZbQMWeOnA_qbpM2iMA";
 
@@ -45,7 +167,7 @@
             }
         }
 
-        // Handle the Account Login or Creation process via Supabase
+        // Handle Account Login or Creation
         async function handleAuth() {
             const username = document.getElementById('auth-username').value.trim().toLowerCase();
             const password = document.getElementById('auth-password').value;
@@ -58,7 +180,6 @@
                 return;
             }
 
-            // Using a synthetic email shortcut so users can use plain usernames
             const syntheticEmail = `${username}@sofiachat.bg`;
 
             if (isLoginMode) {
@@ -104,7 +225,7 @@
             // 1. Fetch historical messages
             loadMessages();
             
-            // 2. Open up live streaming web socket channels for real-time updates
+            // 2. Open up live streaming channels for real-time updates
             listenForNewMessages();
         }
 
@@ -114,7 +235,7 @@
                 .from('messages')
                 .select('*')
                 .order('created_at', { ascending: true })
-                .limit(50); // Get last 50 messages to prevent heavy initial loads
+                .limit(50);
 
             if (error) {
                 console.error("Error loading chat history:", error);
@@ -150,7 +271,7 @@
         function listenForNewMessages() {
             supabase
                 .channel('public:messages')
-                .on('postgres_changes', { event: 'INSERT', scheme: 'public', table: 'messages' }, payload => {
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
                     const newMsg = payload.new;
                     appendMessageHtml(newMsg.username, newMsg.content);
                     scrollToBottom();
@@ -192,3 +313,5 @@
                  .replace(/'/g, "&#039;");
         }
     </script>
+</body>
+</html>
